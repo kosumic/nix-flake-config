@@ -28,12 +28,7 @@ with inputs; let
       overlays = [
         fishOverlay
         (final: prev: {
-          # The Rust setup hook requires system libraries missing from these packages.
-          codex = prev.codex.overrideAttrs (oldAttrs: {
-            buildInputs =
-              (oldAttrs.buildInputs or [])
-              ++ [final.aws-lc final.zstd final.sqlite final.oniguruma];
-          });
+          # Tectonic requires AWS-LC for the Rust setup hook.
           tectonic-unwrapped = prev.tectonic-unwrapped.overrideAttrs (oldAttrs: {
             buildInputs = (oldAttrs.buildInputs or []) ++ [final.aws-lc];
           });
