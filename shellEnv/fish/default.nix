@@ -303,6 +303,17 @@ in {
     shellInit = fishConfig + loadenv;
   };
 
+  # A historical `set -Ua fish_complete_path ...` persisted this per-shell path.
+  # That bypasses Fish's defaults and makes NixOS/Home Manager startup additions
+  # accumulate across shells. Let Fish initialize it from the current install.
+  home.activation.resetUniversalFishCompletePath = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    run ${lib.getExe config.programs.fish.package} --no-config --command '
+      if set --query --universal fish_complete_path
+        set --erase --universal fish_complete_path
+      end
+    '
+  '';
+
   xdg.configFile."fish/conf.d/00-nix-daemon.fish".text = nixDaemonInit;
   xdg.configFile."fish/functions/fish_prompt.fish".text = custom.prompt;
 }
