@@ -92,6 +92,19 @@ in {
     };
   };
   services = {
+    earlyoom = {
+      enable = true;
+      freeMemThreshold = 10;
+      freeMemKillThreshold = 5;
+      # Act before the 30 GiB swap fills and the desktop starts thrashing.
+      freeSwapThreshold = 50;
+      freeSwapKillThreshold = 50;
+      # Best-effort Kubernetes pods have high OOM scores even when tiny.
+      # Reclaim memory from the largest resident process instead.
+      extraArgs = ["--sort-by-rss"];
+      reportInterval = 60;
+    };
+
     k3s = {
       enable = true;
       role = "agent";
