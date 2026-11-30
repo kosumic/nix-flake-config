@@ -1,4 +1,6 @@
 {pkgs, ...}: {
+  services.hardware.bolt.enable = true;
+
   hardware = {
     sane = {
       enable = true;
