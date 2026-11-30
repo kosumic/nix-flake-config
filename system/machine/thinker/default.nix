@@ -4,8 +4,12 @@
 {
   config,
   pkgs,
+  utils,
   ...
-}: {
+}: let
+  usb4Ssd = "/dev/disk/by-uuid/d28cc50a-aa14-41a8-9a40-60ff36f98ada";
+  usb4SsdDeviceUnit = "${utils.escapeSystemdPath usb4Ssd}.device";
+in {
   imports = [
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
@@ -25,6 +29,19 @@
   # Lid wake remains enabled.
   systemd.tmpfiles.rules = [
     "w /sys/bus/acpi/devices/PNP0C0C:00/power/wakeup - - - - disabled"
+  ];
+
+  # Mount this SSD whenever it appears, without requiring it at boot.
+  systemd.mounts = [
+    {
+      description = "USB4 SSD";
+      what = usb4Ssd;
+      where = "/ssd";
+      type = "ext4";
+      options = "nofail";
+      wantedBy = [usb4SsdDeviceUnit];
+      bindsTo = [usb4SsdDeviceUnit];
+    }
   ];
 
   # hardware.graphics = {
