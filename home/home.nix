@@ -9,12 +9,12 @@
   cfg = config.ar.home.defaultApps;
   mimeTypes = import ./mimeTypes.nix;
   defaultPkgs = with pkgs; [
-    arandr # simple GUI for xrandr
+    # arandr # simple GUI for xrandr
     asciinema # record the terminal
 
     # gimp # gnu image manipulation program
 
-    betterlockscreen # fast lockscreen based on i3lock
+    # betterlockscreen # fast lockscreen based on i3lock
 
     # nodePackages_latest.bash-language-server
     #    nodePackages.dockerfile-language-server-nodejs

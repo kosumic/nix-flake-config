@@ -6,7 +6,7 @@
   gui_packages = with pkgs; [
     # i3status
     brightnessctl
-    feh
+    # feh
     # zoom-us
     discord
     slack
@@ -17,8 +17,6 @@
     # HDR image viewer
     # tev
 
-    maim
-    gdbgui
     blender
     # heroic
     # lutris

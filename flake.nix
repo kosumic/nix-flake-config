@@ -197,7 +197,11 @@
             gitleaks
             shellcheck
             statix
-            zizmor
+            # The pinned zizmor package lacks the required system AWS-LC dependencies.
+            (zizmor.overrideAttrs (oldAttrs: {
+              nativeBuildInputs = (oldAttrs.nativeBuildInputs or []) ++ [pkg-config];
+              buildInputs = (oldAttrs.buildInputs or []) ++ [aws-lc];
+            }))
             # spell checker
             typos
             # code formatter

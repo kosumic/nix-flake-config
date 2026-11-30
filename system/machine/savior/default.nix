@@ -100,6 +100,15 @@ in {
     };
   };
 
+  # Keep V2Ray memory growth from exhausting the host and its Kubernetes workloads.
+  systemd.services.v2raya.serviceConfig = {
+    MemoryHigh = "768M";
+    MemoryMax = "1G";
+    MemorySwapMax = 0;
+    OOMPolicy = "kill";
+    RestartSec = "5s";
+  };
+
   systemd.tmpfiles.rules = [
     "d /run/nvidia/driver-root 0755 root root -"
     "L+ /run/nvidia/driver-root/bin - - - - /host/run/current-system/sw/bin"

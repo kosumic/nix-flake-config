@@ -14,11 +14,11 @@ in [
   ./dunst
   ./gpg-agent
   ./networkmanager
-  ./picom
-  ./polybar
+  # ./picom
+  # ./polybar
   ./screenlocker
   ./udiskie
-  ./i3
+  # ./i3
   # ./eww
   ./espanso
   ./fcitx5-vinput.nix
