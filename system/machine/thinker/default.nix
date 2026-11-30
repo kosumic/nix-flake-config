@@ -42,6 +42,17 @@ in {
       wantedBy = [usb4SsdDeviceUnit];
       bindsTo = [usb4SsdDeviceUnit];
     }
+    {
+      description = "Repositories on USB4 SSD";
+      what = "/ssd/repos";
+      where = "/home/kosumi/repos";
+      type = "none";
+      options = "bind";
+      wantedBy = ["ssd.mount"];
+      requires = ["ssd.mount"];
+      after = ["ssd.mount"];
+      bindsTo = ["ssd.mount"];
+    }
   ];
 
   # hardware.graphics = {
