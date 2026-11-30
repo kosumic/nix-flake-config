@@ -91,6 +91,7 @@
             gui = false;
             homeProfile = "mini";
             herdr = inputs.herdr.packages.aarch64-darwin.default;
+            inherit (inputs) invocateur;
           };
 
           users.kosumi = {
