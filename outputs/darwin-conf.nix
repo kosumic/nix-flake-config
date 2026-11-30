@@ -12,6 +12,10 @@
         system = {
           primaryUser = "kosumi";
           stateVersion = 4;
+          # nix-darwin leaves existing unmanaged accounts' login shells untouched.
+          activationScripts.postActivation.text = ''
+            /usr/bin/dscl . -create /Users/kosumi UserShell /run/current-system/sw/bin/fish
+          '';
         };
         launchd.daemons.nix-darwin-auto-upgrade = let
           flake = "github:KaminariOS/nix-flake-config/dev#mini";
