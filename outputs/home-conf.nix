@@ -142,6 +142,7 @@ in {
       full = false;
       homed = "/Users/${username}";
       extraModules = [
+        ../home/programs/wezterm/default.nix
         ({pkgs, ...}: {home.packages = [pkgs.chatgpt];})
       ];
     };

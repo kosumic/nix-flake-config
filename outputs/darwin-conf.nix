@@ -4,27 +4,12 @@
 
     modules = [
       ../system/modules/darwin/tailscale-exit-routes.nix
-      inputs.home-manager.darwinModules.home-manager
       ({
         lib,
         pkgs,
         ...
       }: {
-        nixpkgs.overlays = [
-          (final: prev: {inherit (inputs) fish-bobthefish-theme;})
-          inputs.nurpkgs.overlays.default
-          (final: prev: {
-            tex2nix = inputs.tex2nix.defaultPackage.aarch64-darwin;
-          })
-          ((import ../home/overlays/md-toc) {inherit (inputs) gh-md-toc;})
-          (import ../home/overlays/ranger)
-        ];
-        nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "chatgpt";
-
         system = {
-          # User configuration is activated independently with home-manager switch.
-          # Keep system switches from activating the integrated Home Manager profile.
-          activationScripts.postActivation.text = pkgs.lib.mkForce "";
           primaryUser = "kosumi";
           stateVersion = 4;
         };
@@ -82,29 +67,6 @@
 
         services.tailscale.enable = true;
         environment.systemPackages = [pkgs.tailscale];
-
-        home-manager = {
-          useGlobalPkgs = true;
-          useUserPackages = true;
-          extraSpecialArgs = {
-            full = false;
-            gui = false;
-            homeProfile = "mini";
-            inherit (inputs) invocateur;
-          };
-
-          users.kosumi = {
-            imports = [
-              ../home/home.nix
-              ../home/programs/wezterm/default.nix
-            ];
-            home = {
-              username = "kosumi";
-              homeDirectory = "/Users/kosumi";
-              packages = [pkgs.codex pkgs.chatgpt];
-            };
-          };
-        };
       })
     ];
   };

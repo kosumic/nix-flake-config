@@ -115,6 +115,10 @@ nix-darwin system job runs as root at 00:30 local time, rebuilding and switching
 to `github:KaminariOS/nix-flake-config/dev#mini`. Logs are written to
 `/var/log/nix-darwin-auto-upgrade.log`.
 
+Mini uses standalone Home Manager for applications, shell configuration, and
+user services. Apply home changes with `home-manager switch --flake ~/nixpkgs#mini`.
+The nix-darwin configuration manages system settings and system services.
+
 Commit and push the updater configuration to `dev` before activating it, since
 the scheduled job rebuilds from GitHub:
 
