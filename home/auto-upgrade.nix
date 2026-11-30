@@ -49,7 +49,7 @@ in
     (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       launchd.agents.home-manager-auto-upgrade = {
         enable = true;
-        domain = "gui";
+        domain = "user";
         config = {
           # A store path here changes on upgrade and makes activation stop its own job.
           ProgramArguments = ["${config.home.profileDirectory}/bin/home-manager"] ++ arguments;
