@@ -42,10 +42,6 @@
       url = "github:sadjow/claude-code-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    herdr = {
-      url = "github:ogulcancelik/herdr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     invocateur = {
       url = "github:kosumic/invocateur";
       inputs.nixpkgs.follows = "nixpkgs";

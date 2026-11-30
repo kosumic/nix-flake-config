@@ -1,6 +1,5 @@
 {
   config,
-  herdr,
   invocateur,
   homeProfile,
   lib,
@@ -9,14 +8,14 @@
 }: {
   imports = [invocateur.homeManagerModules.default];
 
-  home.packages = [herdr];
+  home.packages = [pkgs.herdr pkgs.herdr-core];
 
   services.invocateur = {
     multiplexer = lib.mkDefault "herdr";
     workspaceName = lib.mkDefault "{repository}#{issue_number} {agent_name}";
     tabName = lib.mkDefault "issue-{comment_id}";
     enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux && homeProfile == "kosumi");
-    herdrPackage = herdr;
+    herdrPackage = pkgs.herdr;
     botName = lib.mkDefault "invo";
     useHostnameAsBotName = lib.mkDefault true;
     agent = lib.mkDefault "codex";

@@ -70,7 +70,6 @@ with inputs; let
         inherit full;
         inherit gui;
         homeProfile = profileName;
-        herdr = inputs.herdr.packages.${hostSystem}.default;
         inherit (inputs) invocateur;
         addons = nur.repos.rycee.firefox-addons;
       };
