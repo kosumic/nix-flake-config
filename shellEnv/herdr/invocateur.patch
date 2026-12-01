@@ -1,0 +1,375 @@
+diff --git a/README.md b/README.md
+index 1c1f127..5d79724 100644
+--- a/README.md
++++ b/README.md
+@@ -6,7 +6,7 @@ A Rust daemon that polls GitHub through your local authenticated `gh` CLI and
+ starts a coding agent in **Herdr** when you post a
+ configured bot mention. It can also monitor registered repositories for CI failures
+ and run scheduled coding-agent prompts and commands.
+-A Home Manager module provides a systemd user service.
++A Home Manager module provides systemd user services on Linux and launchd agents on macOS.
+ 
+ ## CI failure monitoring
+ 
+@@ -124,16 +124,14 @@ Validate the configuration without contacting GitHub or starting agents:
+ ~/.cargo/bin/invo --config ~/.config/invocateur/config.toml --check-config
+ ```
+ 
+-With the default backend, start Herdr normally and leave its default session
+-running, then run Invocateur:
++Run Invocateur; it starts the configured Herdr session automatically when needed:
+ 
+ ```bash
+ ~/.cargo/bin/invo --config ~/.config/invocateur/config.toml
+ ```
+ 
+ Keep this process running to poll for new bot mentions. Set `herdr_session`
+-if you use a different existing Herdr session. Invocateur requires an existing
+-Herdr session.
++to target a named Herdr session. Existing sessions are reused without restarting.
+ 
+ ### Run as a systemd user service on Linux
+ 
+@@ -154,6 +152,7 @@ ExecStart=%h/.cargo/bin/invo --config %h/.config/invocateur/config.toml
+ Environment="PATH=%h/.cargo/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ Restart=on-failure
+ RestartSec=15
++KillMode=process
+ UMask=0077
+ 
+ [Install]
+@@ -176,7 +175,7 @@ After editing `config.toml`, restart the service:
+ systemctl --user restart invocateur
+ ```
+ 
+-Keep the configured multiplexer session running. On Unix systems without systemd, use the
++Invocateur starts the configured Herdr session on demand. On Unix systems without systemd, use the
+ foreground command above or configure your operating system's process manager.
+ 
+ ## Herdr and names
+@@ -215,7 +214,7 @@ Changing names does not cause an already claimed comment to run again.
+ ## Install with Nix and Home Manager
+ 
+ Import `invocateur.homeManagerModules.default` in your Home Manager configuration
+-and enable `services.invocateur`. The systemd user service requires Linux.
++and enable `services.invocateur`. Linux uses a systemd user service; macOS uses a launchd agent in the user domain, including on headless Macs. On macOS, logs are written to `~/Library/Logs/invocateur.log`.
+ 
+ Add the flake input, following your configuration's Nixpkgs if desired:
+ 
+@@ -262,9 +261,12 @@ The bot name, agent, repository directory, and polling interval default to
+ packages available to the polling service and defaults to `[ pkgs.codex ]`.
+ Herdr also needs its agent executable in the server's environment.
+ 
+-Log in with `gh auth login`, and start Herdr normally before using the service.
+-The default Herdr session is `default`; set `herdrSession` to target another
+-already running session. The daemon does not start or restart Herdr itself.
++Log in with `gh auth login`. Invocateur starts a headless Herdr server when the
++configured session is unavailable, then waits for readiness before claiming work.
++The default session is `default`; set `herdrSession` to target a named session.
++Running sessions are reused and never restarted. Automatic startup failures leave
++comments unclaimed for the next poll. Herdr logs startup details in its normal
++`herdr-server.log`. Auto-started sessions survive Invocateur service restarts.
+ 
+ ## Acknowledgements and multiple machines
+ 
+diff --git a/nix/home-manager.nix b/nix/home-manager.nix
+index 68bb252..60db104 100644
+--- a/nix/home-manager.nix
++++ b/nix/home-manager.nix
+@@ -41,6 +41,11 @@
+     command_timeout_seconds = cfg.commandTimeout;
+   };
+   configFile = (pkgs.formats.toml {}).generate "invocateur.toml" settings;
++  serviceEnvironment = {
++    XDG_CONFIG_HOME = config.xdg.configHome;
++    XDG_STATE_HOME = config.xdg.stateHome;
++    PATH = "${lib.makeBinPath ([pkgs.git] ++ lib.optional (cfg.githubEnabled || cfg.ciRepositories != []) pkgs.gh ++ [cfg.herdrPackage] ++ cfg.extraPackages)}:${config.home.profileDirectory}/bin:${config.home.homeDirectory}/.local/bin:${config.home.homeDirectory}/.nix-profile/bin:/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin";
++  };
+ in {
+   options.services.invocateur = {
+     enable = mkEnableOption "Invocateur triggers and scheduled tasks";
+@@ -83,7 +88,7 @@ in {
+     multiplexer = mkOption {
+       type = types.enum ["herdr"];
+       default = "herdr";
+-      description = "Terminal multiplexer backend. The configured session must already be running.";
++      description = "Terminal multiplexer backend. Invocateur starts the configured Herdr session when it is unavailable.";
+     };
+     workspaceName = mkOption {
+       type = types.str;
+@@ -182,7 +187,7 @@ in {
+     herdrSession = mkOption {
+       type = types.str;
+       default = "default";
+-      description = "Existing Herdr session to target explicitly. Start it before using the service.";
++      description = "Herdr session to target explicitly, started automatically when unavailable.";
+     };
+     githubHost = mkOption {
+       type = types.str;
+@@ -204,8 +209,8 @@ in {
+   config = mkIf cfg.enable {
+     assertions = [
+       {
+-        assertion = pkgs.stdenv.hostPlatform.isLinux;
+-        message = "services.invocateur requires Linux systemd user services.";
++        assertion = pkgs.stdenv.hostPlatform.isLinux || pkgs.stdenv.hostPlatform.isDarwin;
++        message = "services.invocateur requires Linux or macOS.";
+       }
+       {
+         assertion = cfg.useHostnameAsBotName || builtins.match "[A-Za-z0-9_-]+" cfg.botName != null;
+@@ -216,21 +221,44 @@ in {
+     home.packages = [cfg.package cfg.herdrPackage];
+     xdg.configFile."invocateur/config.toml".source = configFile;
+ 
+-    systemd.user.services.invocateur = {
++    systemd.user.services.invocateur = mkIf pkgs.stdenv.hostPlatform.isLinux {
+       Unit.Description = "Run Invocateur triggers and scheduled tasks";
+       Service = {
+         ExecStart = "${lib.getExe cfg.package} serve --config ${configFile} --state-dir %S/invocateur";
++        # Auto-started Herdr sessions and their agents survive daemon upgrades.
++        KillMode = "process";
+         Restart = "on-failure";
+         RestartSec = 15;
+         StateDirectory = "invocateur";
+         UMask = "0077";
+         WorkingDirectory = config.home.homeDirectory;
+-        Environment = [
+-          "XDG_CONFIG_HOME=${config.xdg.configHome}"
+-          "PATH=${lib.makeBinPath ([pkgs.git] ++ lib.optional (cfg.githubEnabled || cfg.ciRepositories != []) pkgs.gh ++ [cfg.herdrPackage] ++ cfg.extraPackages)}:${config.home.profileDirectory}/bin:${config.home.homeDirectory}/.local/bin:${config.home.homeDirectory}/.nix-profile/bin:/run/current-system/sw/bin"
+-        ];
++        Environment = lib.mapAttrsToList (name: value: "${name}=${value}") serviceEnvironment;
+       };
+       Install.WantedBy = ["default.target"];
+     };
++    launchd.agents.invocateur = mkIf pkgs.stdenv.hostPlatform.isDarwin {
++      enable = true;
++      # Poll even on headless Macs without an Aqua login session.
++      domain = "user";
++      config = {
++        ProgramArguments = [
++          (lib.getExe cfg.package)
++          "serve"
++          "--config"
++          (toString configFile)
++          "--state-dir"
++          "${config.xdg.stateHome}/invocateur"
++        ];
++        EnvironmentVariables = serviceEnvironment;
++        WorkingDirectory = config.home.homeDirectory;
++        RunAtLoad = true;
++        KeepAlive = true;
++        ThrottleInterval = 15;
++        Umask = 63; # 0077 in decimal
++        AbandonProcessGroup = true;
++        StandardOutPath = "${config.home.homeDirectory}/Library/Logs/invocateur.log";
++        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/invocateur.log";
++      };
++    };
+   };
+ }
+diff --git a/src/main.rs b/src/main.rs
+index 53253de..9a971df 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -251,19 +251,11 @@ impl CommandOutput {
+     }
+ }
+ 
+-fn run_command(
+-    program: &str,
+-    args: &[String],
+-    timeout: u64,
+-    directory: Option<&Path>,
+-) -> Result<CommandOutput> {
++// Keep CLI requests and detached servers scoped to the configured local session.
++fn local_command(program: &str) -> Command {
+     let mut command = Command::new(program);
+-    if let Some(directory) = directory {
+-        command.current_dir(directory);
+-    }
+-    let mut child = command
++    command
+         .process_group(0)
+-        .args(args)
+         .env("GH_PROMPT_DISABLED", "1")
+         .env("GIT_TERMINAL_PROMPT", "0")
+         .env_remove("HERDR_SOCKET_PATH")
+@@ -275,7 +267,22 @@ fn run_command(
+         .env_remove("TMUX_PANE")
+         .env_remove("ZELLIJ")
+         .env_remove("ZELLIJ_SESSION_NAME")
+-        .env_remove("ZELLIJ_PANE_ID")
++        .env_remove("ZELLIJ_PANE_ID");
++    command
++}
++
++fn run_command(
++    program: &str,
++    args: &[String],
++    timeout: u64,
++    directory: Option<&Path>,
++) -> Result<CommandOutput> {
++    let mut command = local_command(program);
++    if let Some(directory) = directory {
++        command.current_dir(directory);
++    }
++    let mut child = command
++        .args(args)
+         .stdin(Stdio::null())
+         .stdout(Stdio::piped())
+         .stderr(Stdio::piped())
+diff --git a/src/multiplexer.rs b/src/multiplexer.rs
+index b7b8927..ff7d91c 100644
+--- a/src/multiplexer.rs
++++ b/src/multiplexer.rs
+@@ -1,5 +1,5 @@
+ use super::{Config, render_template};
+-use anyhow::{Result, ensure};
++use anyhow::{Context, Result, ensure};
+ use serde::{Deserialize, Serialize};
+ use std::{collections::BTreeSet, path::Path};
+ 
+@@ -69,8 +69,50 @@ pub fn validate_names(workspace: &str, tab: &str) -> Result<()> {
+ }
+ 
+ pub fn ensure_ready(cfg: &Config) -> Result<()> {
+-    herdr::Client::new(cfg).execute(&herdr::ListWorkspaces)?;
+-    Ok(())
++    let client = herdr::Client::new(cfg);
++    match client.execute(&herdr::ListWorkspaces) {
++        Ok(_) => return Ok(()),
++        Err(error) if !herdr::server_not_running(&error) => return Err(error),
++        Err(_) => {}
++    }
++    // Start only an unavailable session; never restart a live or incompatible server.
++    // Herdr owns its log files. Detach the streams so a one-shot invocation can exit.
++    let mut child = crate::local_command(&cfg.herdr_path)
++        .args(["--session", &cfg.herdr_session, "server"])
++        .stdin(std::process::Stdio::null())
++        .stdout(std::process::Stdio::null())
++        .stderr(std::process::Stdio::null())
++        .spawn()
++        .context("could not start the Herdr server")?;
++    eprintln!("starting Herdr session {}", cfg.herdr_session);
++    // Reap it without tying the server's lifetime to this poll or daemon instance.
++    let (exit_tx, exit_rx) = std::sync::mpsc::channel();
++    std::thread::spawn(move || {
++        let _ = exit_tx.send(child.wait());
++    });
++    let deadline =
++        std::time::Instant::now() + std::time::Duration::from_secs(cfg.command_timeout_seconds);
++    loop {
++        match client.execute(&herdr::ListWorkspaces) {
++            Ok(_) => return Ok(()),
++            Err(error)
++                if herdr::server_not_running(&error) && std::time::Instant::now() < deadline => {}
++            Err(error) => {
++                return Err(error).context(
++                    "Herdr did not become ready after automatic startup; inspect herdr-server.log",
++                );
++            }
++        }
++        if let Ok(status) = exit_rx.try_recv() {
++            // A concurrent starter may have won, or readiness may have changed
++            // while the previous CLI probe was returning its unavailable reply.
++            client.execute(&herdr::ListWorkspaces).with_context(|| {
++                format!("Herdr server exited before becoming ready ({status:?}); inspect herdr-server.log")
++            })?;
++            return Ok(());
++        }
++        std::thread::sleep(std::time::Duration::from_millis(100));
++    }
+ }
+ 
+ pub struct RunningAgent {
+diff --git a/src/multiplexer/herdr.rs b/src/multiplexer/herdr.rs
+index e80b65f..671f537 100644
+--- a/src/multiplexer/herdr.rs
++++ b/src/multiplexer/herdr.rs
+@@ -40,6 +40,12 @@ impl fmt::Display for RemoteError {
+ }
+ impl std::error::Error for RemoteError {}
+ 
++pub fn server_not_running(error: &anyhow::Error) -> bool {
++    error
++        .downcast_ref::<RemoteError>()
++        .is_some_and(|error| error.code == "server_not_running")
++}
++
+ pub struct Client<'a> {
+     cfg: &'a Config,
+ }
+diff --git a/tests/workflow.rs b/tests/workflow.rs
+index cadedef..6013439 100644
+--- a/tests/workflow.rs
++++ b/tests/workflow.rs
+@@ -166,11 +166,18 @@ exit 2
+                 r#"
+ test "$1" = '--session' && test "$2" = 'test-session' || exit 2
+ shift 2
+-case "$1 $2" in
++case "${1:-} ${2:-}" in
+   'workspace list')
+-    if test -f "$FIXTURE/server-down"; then exit 1; fi
++    if test -f "$FIXTURE/server-down"; then
++      printf '{"error":{"code":"server_not_running","message":"no server"}}' >&2
++      exit 1
++    fi
+     if test -f "$FIXTURE/herdr-list-response.json"; then cat "$FIXTURE/herdr-list-response.json"; exit 0; fi
+     printf '{"id":"ready","result":{"workspaces":[{"workspace_id":"w7","future_field":true},{"workspace_id":"wJ"}],"future_field":true},"error":null}' ;;
++  'server ')
++    printf 'start\n' >> "$FIXTURE/server-starts"
++    if ! test -f "$FIXTURE/start-server"; then exit 1; fi
++    rm -f "$FIXTURE/server-down" ;;
+   'workspace create')
+     printf 'workspace\n' >> "$FIXTURE/launches"
+     printf '%s\n' "$@" >> "$FIXTURE/workspace-args"
+@@ -506,6 +513,40 @@ fn failed_poll_or_unavailable_server_is_retried_without_losing_comments() {
+     assert_eq!(f.launches(), 1);
+ }
+ 
++#[test]
++fn unavailable_server_is_started_and_pending_work_is_dispatched_once() {
++    let f = Fixture::new();
++    f.write(
++        "issues.json",
++        &json!([[Fixture::comment(1, "alice", "@invo Fix this")]]),
++    );
++    fs::write(f.root.join("server-down"), "").unwrap();
++    fs::write(f.root.join("start-server"), "").unwrap();
++    f.success();
++    f.success();
++    assert_eq!(f.launches(), 1);
++    assert_eq!(f.acknowledgements(), 1);
++    assert_eq!(
++        fs::read_to_string(f.root.join("server-starts"))
++            .unwrap()
++            .lines()
++            .count(),
++        1
++    );
++}
++
++#[test]
++fn running_server_is_used_without_starting_another() {
++    let f = Fixture::new();
++    f.write(
++        "issues.json",
++        &json!([[Fixture::comment(1, "alice", "@invo Fix this")]]),
++    );
++    f.success();
++    assert_eq!(f.launches(), 1);
++    assert!(!f.root.join("server-starts").exists());
++}
++
+ #[test]
+ fn ambiguous_launch_failure_is_recorded_and_never_automatically_duplicated() {
+     let f = Fixture::new();
+@@ -1755,6 +1796,7 @@ fn malformed_herdr_readiness_replies_do_not_claim_work_and_can_be_retried() {
+         );
+         assert!(!f.run().status.success());
+         assert_eq!(f.launches(), 0);
++        assert!(!f.root.join("server-starts").exists());
+         assert!(!fs::read_dir(&f.root).unwrap().any(|entry| {
+             entry
+                 .unwrap()
