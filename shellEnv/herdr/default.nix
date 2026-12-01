@@ -46,7 +46,7 @@ in {
       "model_reasoning_effort=\"high\""
     ];
     acknowledgementMessage = lib.mkDefault "🪄 [Invocateur](https://github.com/kosumic/invocateur) started {agent} for this task.\n\nTriggered by {comment_url}.";
-    ciRepositories = lib.optionals (homeProfile == "kosumi") ["whip" "GoVue" "invocateur" "gymami" "tradingVibe"];
+    ciRepositories = lib.optionals (homeProfile == "kosumi") ["whip" "GoVue" "invocateur" "gymami" "tradingVibe" "kosumic/nix-flake-config"];
     reposDirectory = lib.mkDefault "${config.home.homeDirectory}/repos";
     repositories = lib.mkIf (homeProfile == "mini") {
       "kosumic/whip" = "${config.home.homeDirectory}/repos/whip";
