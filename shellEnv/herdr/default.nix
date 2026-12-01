@@ -26,7 +26,7 @@
       "model_reasoning_effort=\"high\""
     ];
     acknowledgementMessage = lib.mkDefault "🪄 [Invocateur](https://github.com/kosumic/invocateur) started {agent} for this task.\n\nTriggered by {comment_url}.";
-    ciRepositories = ["whip" "GoVue" "invocateur"];
+    ciRepositories = ["whip" "GoVue" "invocateur" "gymami" "tradingVibe"];
     reposDirectory = lib.mkDefault "${config.home.homeDirectory}/repos";
     pollInterval = lib.mkDefault 60;
   };
