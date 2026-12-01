@@ -5,7 +5,21 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  invocateurConfig = config.xdg.configFile."invocateur/config.toml".source;
+  invocateurWithoutCi = pkgs.runCommand "invocateur-without-ci.toml" {} ''
+    ${lib.getExe pkgs.gnused} 's/^ci_repositories = .*/ci_repositories = []/' ${invocateurConfig} > "$out"
+  '';
+  invocateurLauncher = pkgs.writeShellScript "invocateur-host" ''
+    config_file=${invocateurWithoutCi}
+    host_name="$(${pkgs.coreutils}/bin/uname -n)"
+    if [ "''${host_name%%.*}" = thinker ]; then
+      config_file=${invocateurConfig}
+    fi
+    exec ${lib.getExe config.services.invocateur.package} serve \
+      --config "$config_file" --state-dir ${lib.escapeShellArg "${config.xdg.stateHome}/invocateur"}
+  '';
+in {
   imports = [(invocateurSource + "/nix/home-manager.nix")];
 
   home.packages = [pkgs.herdr pkgs.herdr-core];
@@ -32,13 +46,19 @@
       "model_reasoning_effort=\"high\""
     ];
     acknowledgementMessage = lib.mkDefault "🪄 [Invocateur](https://github.com/kosumic/invocateur) started {agent} for this task.\n\nTriggered by {comment_url}.";
-    ciRepositories = ["whip" "GoVue" "invocateur" "gymami" "tradingVibe"];
+    ciRepositories = lib.optionals (homeProfile == "kosumi") ["whip" "GoVue" "invocateur" "gymami" "tradingVibe"];
     reposDirectory = lib.mkDefault "${config.home.homeDirectory}/repos";
     repositories = lib.mkIf (homeProfile == "mini") {
       "kosumic/whip" = "${config.home.homeDirectory}/repos/whip";
     };
     pollInterval = lib.mkDefault 60;
   };
+
+  # The kosumi profile is shared by Linux hosts; only thinker may poll CI.
+  systemd.user.services.invocateur.Service.ExecStart =
+    lib.mkIf
+    (config.services.invocateur.enable && pkgs.stdenv.hostPlatform.isLinux)
+    (lib.mkForce (toString invocateurLauncher));
 
   xdg.configFile."herdr/config.toml".text = ''
     [terminal]
