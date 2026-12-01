@@ -52,9 +52,19 @@ jobs:
         run: nix flake check --no-build --all-systems --show-trace --no-write-lock-file
 
   eval-home:
-    name: Evaluate Home Manager
-    runs-on: ubuntu-latest
+    name: Evaluate Home Manager (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+            profiles: kosumi shellhome shellhomeForWork cloud-x86_64-linux
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+            profiles: cloud-aarch64-linux
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
@@ -67,13 +77,11 @@ jobs:
           determinate: false
 
       - name: Evaluate configurations
+        env:
+          HOME_PROFILES: ${{ matrix.profiles }}
         run: |
-          for profile in \
-            kosumi \
-            shellhome \
-            shellhomeForWork \
-            cloud-aarch64-linux \
-            cloud-x86_64-linux
+          # Importing the patched Invocateur module requires a native build.
+          for profile in $HOME_PROFILES
           do
             echo "::group::$profile"
             nix eval \
