@@ -41,6 +41,8 @@ in {
       options = "nofail";
       wantedBy = [usb4SsdDeviceUnit];
       bindsTo = [usb4SsdDeviceUnit];
+      # Detach disconnected mounts even while processes hold files open.
+      mountConfig.LazyUnmount = true;
     }
     {
       description = "Repositories on USB4 SSD";
@@ -52,6 +54,8 @@ in {
       requires = ["ssd.mount"];
       after = ["ssd.mount"];
       bindsTo = ["ssd.mount"];
+      # A shell's working directory must not keep the old SSD bound here.
+      mountConfig.LazyUnmount = true;
     }
   ];
 
