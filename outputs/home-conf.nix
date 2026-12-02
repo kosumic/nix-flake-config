@@ -148,6 +148,7 @@ in {
       homed = "/Users/${username}";
       extraModules = [
         ../home/programs/wezterm/default.nix
+        ../home/programs/roamrun.nix
         ({pkgs, ...}: {home.packages = [pkgs.chatgpt];})
       ];
     };
