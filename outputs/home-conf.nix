@@ -71,11 +71,7 @@ with inputs; let
         inherit gui;
         homeProfile = profileName;
         inherit (inputs) invocateur;
-        invocateurSource = pkgs.applyPatches {
-          name = "invocateur-with-server-startup-and-launchd";
-          src = inputs.invocateur.outPath;
-          patches = [../shellEnv/herdr/invocateur.patch];
-        };
+        invocateurSource = inputs.invocateur.outPath;
         addons = nur.repos.rycee.firefox-addons;
       };
 
