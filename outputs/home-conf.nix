@@ -27,6 +27,7 @@ with inputs; let
 
       overlays = [
         fishOverlay
+        codex-cli-nix.overlays.default
         (final: prev: {
           # Tectonic requires AWS-LC for the Rust setup hook.
           tectonic-unwrapped = prev.tectonic-unwrapped.overrideAttrs (oldAttrs: {

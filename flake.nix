@@ -2,8 +2,14 @@
   description = "Home Manager configuration of Kosumi";
 
   nixConfig = {
-    extra-substituters = ["https://fcitx5-vinput.cachix.org"];
-    extra-trusted-public-keys = ["fcitx5-vinput.cachix.org-1:XpX3AA6+dDIX4qJhb1QM7sbTwX6/qSlGvW8Z5NK6XdU="];
+    extra-substituters = [
+      "https://fcitx5-vinput.cachix.org"
+      "https://codex-cli.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "fcitx5-vinput.cachix.org-1:XpX3AA6+dDIX4qJhb1QM7sbTwX6/qSlGvW8Z5NK6XdU="
+      "codex-cli.cachix.org-1:1Br3H1hHoRYG22n//cGKJOk3cQXgYobUel6O8DgSing="
+    ];
   };
 
   inputs = {
@@ -36,6 +42,10 @@
     # nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     home-manager = {
       url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    codex-cli-nix = {
+      url = "github:sadjow/codex-cli-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-code-nix = {
