@@ -1,4 +1,8 @@
-{pkgs, ...}: {
+{
+  lib,
+  pkgs,
+  ...
+}: {
   services = {
     acpid.enable = true;
     fwupd.enable = true;
@@ -73,6 +77,34 @@
 
     postgresql.enable = false;
   };
-  # The manager stops its core before systemd signals remaining processes.
-  systemd.services.v2raya.serviceConfig.KillMode = "mixed";
+  systemd.services.v2raya = {
+    # Keep the service available for manual use without starting it at boot.
+    wantedBy = lib.mkForce [];
+    # The manager stops its core before systemd signals remaining processes.
+    serviceConfig.KillMode = "mixed";
+
+    # Preserve Tailscale's physical-network bypass mark. Redirecting its relay
+    # sockets into v2rayA loses that mark and routes them through the exit node,
+    # making relay fallback depend on the tunnel it is supposed to recover.
+    # The hook runs after every transparent-proxy rule rebuild, including boot.
+    environment.V2RAYA_TRANSPARENT_HOOK = pkgs.writeShellScript "v2raya-tailscale-bypass" ''
+      set -eu
+      for arg in "$@"; do
+        if [ "$arg" = "--stage=post-start" ]; then
+          for iptables in ${pkgs.iptables}/bin/iptables ${pkgs.iptables}/bin/ip6tables; do
+            for table in nat mangle; do
+              if "$iptables" -w 5 -t "$table" -S TP_RULE >/dev/null 2>&1; then
+                "$iptables" -w 5 -t "$table" -C TP_RULE \
+                  -m mark --mark 0x80000/0xff0000 \
+                  -m comment --comment tailscale-transport-bypass -j RETURN 2>/dev/null ||
+                  "$iptables" -w 5 -t "$table" -I TP_RULE 1 \
+                    -m mark --mark 0x80000/0xff0000 \
+                    -m comment --comment tailscale-transport-bypass -j RETURN
+              fi
+            done
+          done
+        fi
+      done
+    '';
+  };
 }
