@@ -5,10 +5,12 @@
     extra-substituters = [
       "https://fcitx5-vinput.cachix.org"
       "https://codex-cli.cachix.org"
+      "https://adithyagenie.cachix.org"
     ];
     extra-trusted-public-keys = [
       "fcitx5-vinput.cachix.org-1:XpX3AA6+dDIX4qJhb1QM7sbTwX6/qSlGvW8Z5NK6XdU="
       "codex-cli.cachix.org-1:1Br3H1hHoRYG22n//cGKJOk3cQXgYobUel6O8DgSing="
+      "adithyagenie.cachix.org-1:h6BSMboeVfxyrULWuRQqAyweo4AJRATekb88xotfQwc="
     ];
   };
 
@@ -24,6 +26,8 @@
     };
     flake-parts.url = "github:hercules-ci/flake-parts";
     nixpkgs.url = "nixpkgs/nixos-unstable";
+    # Keep the upstream pins so the Blender package matches its binary cache.
+    blender-cuda.url = "github:adithyagenie/blender-cuda-nixos";
     fcitx5-vinput = {
       url = "github:xifan2333/fcitx5-vinput";
       inputs.nixpkgs.follows = "nixpkgs";

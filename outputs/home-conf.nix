@@ -28,6 +28,10 @@ with inputs; let
       overlays = [
         fishOverlay
         codex-cli-nix.overlays.default
+        (final: prev:
+          prev.lib.optionalAttrs (system == "x86_64-linux") {
+            blender = inputs.blender-cuda.packages.${system}.blender-with-cuda-unstable;
+          })
         (final: prev: {
           # Tectonic requires AWS-LC for the Rust setup hook.
           tectonic-unwrapped = prev.tectonic-unwrapped.overrideAttrs (oldAttrs: {
