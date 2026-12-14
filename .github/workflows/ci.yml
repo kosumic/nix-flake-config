@@ -61,7 +61,7 @@ jobs:
         include:
           - system: x86_64-linux
             runner: ubuntu-latest
-            profiles: kosumi shellhome shellhomeForWork cloud-x86_64-linux
+            profiles: kosumi kosumi@thinker kosumi@savior shellhome shellhomeForWork cloud-x86_64-linux
           - system: aarch64-linux
             runner: ubuntu-24.04-arm
             profiles: cloud-aarch64-linux

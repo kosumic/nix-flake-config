@@ -28,10 +28,6 @@ with inputs; let
       overlays = [
         fishOverlay
         codex-cli-nix.overlays.default
-        (final: prev:
-          prev.lib.optionalAttrs (system == "x86_64-linux") {
-            blender = inputs.blender-cuda.packages.${system}.blender-with-cuda-unstable;
-          })
         (final: prev: {
           # Tectonic requires AWS-LC for the Rust setup hook.
           tectonic-unwrapped = prev.tectonic-unwrapped.overrideAttrs (oldAttrs: {
@@ -110,6 +106,16 @@ with inputs; let
         ]
         ++ extraModules;
     };
+  mkDesktop = profileName: selectBlender:
+    mkHome {
+      inherit profileName;
+      username = "kosumi";
+      homed = "/home/kosumi";
+      gui = true;
+      extraModules = [
+        ({pkgs, ...}: {home.packages = [(selectBlender pkgs)];})
+      ];
+    };
   mkCloud = hostSystem: let
     username = "kosumi";
   in
@@ -125,16 +131,9 @@ with inputs; let
   cloudAarch64 = mkCloud "aarch64-linux";
   cloudX86_64 = mkCloud "x86_64-linux";
 in {
-  kosumi = let
-    username = "kosumi";
-  in
-    mkHome {
-      hidpi = false;
-      gui = true;
-      full = true;
-      inherit username;
-      homed = "/home/${username}";
-    };
+  kosumi = mkDesktop "kosumi" (pkgs: pkgs.blender);
+  "kosumi@thinker" = mkDesktop "kosumi@thinker" (pkgs: pkgs.pkgsRocm.blender);
+  "kosumi@savior" = mkDesktop "kosumi@savior" (_: inputs.blender-cuda.packages.${system}.blender-with-cuda-unstable);
 
   mini = let
     username = "kosumi";

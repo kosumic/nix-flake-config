@@ -5,7 +5,8 @@
   pkgs,
   ...
 }: let
-  flake = "github:KaminariOS/nix-flake-config/dev#${homeProfile}";
+  # Let existing generic desktop installations discover their user@host profile.
+  flake = "github:KaminariOS/nix-flake-config/dev" + lib.optionalString (homeProfile != "kosumi") "#${homeProfile}";
   homeManager = "${config.programs.home-manager.package}/bin/home-manager";
   logFile = "${config.home.homeDirectory}/Library/Logs/home-manager-auto-upgrade.log";
   arguments = [
@@ -29,7 +30,19 @@ in
 
         Service = {
           Type = "oneshot";
-          ExecStart = lib.escapeShellArgs ([homeManager] ++ arguments);
+          # The unattended switch cannot prompt for the flake's CUDA cache.
+          ExecStart = lib.escapeShellArgs (
+            [homeManager]
+            ++ arguments
+            ++ lib.optionals (homeProfile == "kosumi@savior") [
+              "--option"
+              "extra-substituters"
+              "https://adithyagenie.cachix.org"
+              "--option"
+              "extra-trusted-public-keys"
+              "adithyagenie.cachix.org-1:h6BSMboeVfxyrULWuRQqAyweo4AJRATekb88xotfQwc="
+            ]
+          );
         };
       };
 

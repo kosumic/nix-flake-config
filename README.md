@@ -100,8 +100,8 @@ With Home Manager installed:
 # CLI only profile
 home-manager switch --flake github:KaminariOS/nix-flake-config/dev#shellhome --extra-experimental-features nix-command --extra-experimental-features flakes
 
-# Full GUI profile (replace 'kosumi' with your username)
-home-manager switch --flake '/path/to/this/repo#kosumi'
+# Home Manager selects kosumi@thinker or kosumi@savior by hostname.
+home-manager switch --flake ~/nixpkgs
 ```
 
 Codex CLI and OpenCode use the Nixpkgs packages in every Home Manager profile.
@@ -151,7 +151,9 @@ enable user lingering so the timer can run while the user is logged out.
 ## Usage
 
 ### Home Configurations
-- **`kosumi`**: Full GUI configuration with all programs, services, and themes
+- **`kosumi@thinker`** uses the full desktop with AMD HIP Blender from Nixpkgs.
+- **`kosumi@savior`** uses the full desktop with the community CUDA Blender build.
+- **`kosumi`** is the fallback desktop with standard Blender.
 - **`shellhome`**: Minimal CLI-only setup for servers or non-GUI environments
 - **`shellhomeForWork`**: Work-specific CLI configuration
 - **`cloud`**: Cloud-optimized minimal setup

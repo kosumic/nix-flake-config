@@ -1,5 +1,6 @@
 {
   config,
+  gui,
   invocateurSource,
   homeProfile,
   lib,
@@ -33,7 +34,7 @@ in {
     multiplexer = lib.mkDefault "herdr";
     workspaceName = lib.mkDefault "{repository}#{issue_number} {agent_name}";
     tabName = lib.mkDefault "issue-{comment_id}";
-    enable = lib.mkDefault (builtins.elem homeProfile ["kosumi" "mini"]);
+    enable = lib.mkDefault (gui || homeProfile == "mini");
     package = pkgs.callPackage (invocateurSource + "/package.nix") {};
     herdrPackage = pkgs.herdr;
     botName = lib.mkDefault "invo";
@@ -46,12 +47,12 @@ in {
       "model_reasoning_effort=\"high\""
     ];
     acknowledgementMessage = lib.mkDefault "🪄 [Invocateur](https://github.com/kosumic/invocateur) started {agent} for this task.\n\nTriggered by {comment_url}.";
-    ciRepositories = lib.optionals (homeProfile == "kosumi") ["whip" "GoVue" "invocateur" "gymami" "tradingVibe" "kosumic/nix-flake-config"];
+    ciRepositories = lib.optionals gui ["whip" "GoVue" "invocateur" "gymami" "tradingVibe" "kosumic/nix-flake-config"];
     reposDirectory = lib.mkDefault "${config.home.homeDirectory}/repos";
     pollInterval = lib.mkDefault 60;
   };
 
-  # The kosumi profile is shared by Linux hosts; only thinker may poll CI.
+  # Only thinker may poll CI.
   systemd.user.services.invocateur.Service.ExecStart =
     lib.mkIf
     (config.services.invocateur.enable && pkgs.stdenv.hostPlatform.isLinux)

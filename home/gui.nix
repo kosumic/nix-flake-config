@@ -17,7 +17,6 @@
     # HDR image viewer
     # tev
 
-    blender
     # heroic
     # lutris
     mpv
