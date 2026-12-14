@@ -26,7 +26,8 @@
 
                 config.window_background_opacity = 0.7
 
-                config.enable_wayland = false
+                -- X11/XIM drops single-character IME commits with the Kitty keyboard protocol.
+                config.enable_wayland = true
 
                 -- Preserve Ctrl+/ and other ambiguous keys through terminal multiplexers.
                 config.enable_kitty_keyboard = true
