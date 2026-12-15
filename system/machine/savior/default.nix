@@ -30,7 +30,11 @@ in {
   networking = {
     hostName = name; # Define your hostname.
     networkmanager.enable = true;
-    firewall.interfaces.tailscale0.allowedTCPPorts = [5900];
+    # WayVNC and Sunshine streaming. Keep Sunshine's admin UI local.
+    firewall.interfaces.tailscale0 = {
+      allowedTCPPorts = [5900 47984 47989 48010];
+      allowedUDPPorts = [47998 47999 48000 48002 48010];
+    };
   };
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
@@ -62,6 +66,17 @@ in {
     };
   };
   services = {
+    # Moonlight connects by Tailscale name, so Sunshine doesn't need LAN discovery.
+    avahi.enable = false;
+    sunshine = {
+      enable = true;
+      package = pkgs.sunshine.override {cudaSupport = true;};
+      settings = {
+        capture = "wlr";
+        origin_web_ui_allowed = "pc";
+      };
+    };
+
     k3s = {
       enable = true;
       role = "agent";
