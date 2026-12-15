@@ -27,7 +27,7 @@
     # jetbrains.clion
     # jetbrains.idea-ultimate
     # jetbrains.rider
-    google-chrome
+    cfg.webBrowser
     rclone
     # seahorse
     pulseaudio
@@ -55,7 +55,13 @@ in {
       ../shellEnv
     ];
 
-  ar.home.defaultApps.enable = lib.mkDefault gui;
+  ar.home.defaultApps = {
+    enable = lib.mkDefault gui;
+    # Use Vulkan for WebGPU on Linux desktops.
+    webBrowser = mkIf gui (pkgs.google-chrome.override {
+      commandLineArgs = "--enable-features=Vulkan";
+    });
+  };
 
   home = {
     stateVersion = "22.05";
