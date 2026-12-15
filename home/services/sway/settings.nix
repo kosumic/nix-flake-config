@@ -203,6 +203,13 @@ in {
           criteria = {all = true;};
         }
         {
+          command = "fullscreen enable";
+          criteria = {
+            app_id = "^com[.]moonlight_stream[.]Moonlight$";
+            title = "^savior - Moonlight$";
+          };
+        }
+        {
           command = "floating enable; sticky toggle; resize 35ppt 10ppt";
           criteria = {
             title = "^Picture-in-Picture$";

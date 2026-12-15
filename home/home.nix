@@ -3,6 +3,7 @@
   pkgs,
   lib,
   gui,
+  homeProfile,
   ...
 }: let
   inherit (lib) mkIf optionals;
@@ -57,9 +58,13 @@ in {
 
   ar.home.defaultApps = {
     enable = lib.mkDefault gui;
-    # Use Vulkan for WebGPU on Linux desktops.
+    # On savior, forcing Chrome's Vulkan compositor leaves the Wayland window
+    # black. ANGLE can use Vulkan for WebGPU with the default compositor.
     webBrowser = mkIf gui (pkgs.google-chrome.override {
-      commandLineArgs = "--enable-features=Vulkan";
+      commandLineArgs =
+        if homeProfile == "kosumi@savior"
+        then "--use-angle=vulkan"
+        else "--enable-features=Vulkan";
     });
   };
 

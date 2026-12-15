@@ -20,14 +20,8 @@ let
         pkgs.moonlight-qt
         (pkgs.writeShellApplication {
           name = "play-savior";
-          runtimeInputs = [pkgs.openssh pkgs.moonlight-qt];
-          text = ''
-            # Sway powers down the laptop panel when idle, which stops screen capture.
-            ssh savior 'swaymsg -s "$XDG_RUNTIME_DIR"/sway-ipc.*.sock output eDP-1 power on'
-            # Leave room for protocol headers within Tailscale's 1280-byte MTU.
-            exec moonlight stream savior Desktop --resolution 1920x1200 --fps 60 \
-              --bitrate 20000 --packet-size 1200 --video-codec HEVC --video-decoder hardware "$@"
-          '';
+          runtimeInputs = [pkgs.openssh pkgs.moonlight-qt pkgs.sway pkgs.jq];
+          text = builtins.readFile ./play-savior.sh;
         })
       ];
   };
