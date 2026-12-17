@@ -16,6 +16,9 @@ let
         szp # show zombie parents
         # hms       # custom home-manager switcher that considers the current DISPLAY
       ]
+      ++ lib.optionals (builtins.elem homeProfile ["kosumi@thinker" "kosumi@savior"]) [
+        (pkgs.callPackage ./unreal-engine.nix {})
+      ]
       ++ lib.optionals (homeProfile == "kosumi@thinker") [
         pkgs.moonlight-qt
         (pkgs.writeShellApplication {
